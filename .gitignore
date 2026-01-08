@@ -40,3 +40,7 @@ Log/
 
 # Isaac ROS config (user-specific)
 .isaac_ros_common-config
+
+# TF Tree debug files
+*.gv
+*.pdf
