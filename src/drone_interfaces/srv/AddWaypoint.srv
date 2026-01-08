@@ -1,0 +1,10 @@
+# AddWaypoint.srv
+# Add a waypoint to the mission queue
+
+# Request
+drone_interfaces/Waypoint waypoint
+---
+# Response
+bool success
+string message
+int32 waypoint_index  # Index assigned to this waypoint

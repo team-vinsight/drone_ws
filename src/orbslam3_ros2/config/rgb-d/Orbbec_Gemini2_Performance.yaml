@@ -1,0 +1,80 @@
+%YAML:1.0
+
+# --------------------------------------------------------------------------------------------
+# Camera Parameters
+# --------------------------------------------------------------------------------------------
+
+File.version: "1.0"
+
+Camera.type: "PinHole"
+
+# Camera calibration and distortion parameters
+# (from ROS ost.yaml - Adjusted for 640x400 if needed, but usually we rely on the camera driver to scale or crop. 
+# However, if we change resolution, intrinsic parameters (fx, fy, cx, cy) roughly scale with resolution.
+# If original was 1280x800, and we use 640x400, we should divide intrinsics by 2.
+# Original:
+# Camera1.fx: 605.35158
+# Camera1.fy: 607.51181
+# Camera1.cx: 635.38455
+# Camera1.cy: 391.59409
+
+Camera1.fx: 302.67579
+Camera1.fy: 303.75590
+Camera1.cx: 317.69227
+Camera1.cy: 195.79704
+
+# distortion parameters (plumb_bob: k1, k2, p1, p2, k3)
+# Distortion coefficients remain the same usually if FOV is same, but let's keep them.
+
+Camera1.k1: -0.022606
+Camera1.k2: 0.016205
+Camera1.p1: 0.000696
+Camera1.p2: -0.001236
+Camera1.k3: 0.0
+
+# Camera resolution
+
+Camera.width: 640
+Camera.height: 400
+
+# Camera frames per second  (adjust if needed)
+
+Camera.fps: 30
+
+# Color order of the images (0: BGR, 1: RGB)
+
+Camera.RGB: 1
+
+# Stereo/Depth parameters (for monocular you can ignore / leave defaults)
+
+Stereo.ThDepth: 40.0
+Stereo.b: 0.10
+
+# Depth map scale (for RGB-D setups; unused for pure monocular)
+
+RGBD.DepthMapFactor: 1000.0
+
+# --------------------------------------------------------------------------------------------
+# ORB Parameters (TUNED for better tracking)
+# --------------------------------------------------------------------------------------------
+
+ORBextractor.nFeatures: 1000      # Reduced from 1500 for better performance on embedded
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8           
+ORBextractor.iniThFAST: 20        # Restored to default 20
+ORBextractor.minThFAST: 7         # Restored to default 7
+
+# --------------------------------------------------------------------------------------------
+# Viewer Parameters
+# --------------------------------------------------------------------------------------------
+
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 0.9
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -3.5
+Viewer.ViewpointF: 500.0

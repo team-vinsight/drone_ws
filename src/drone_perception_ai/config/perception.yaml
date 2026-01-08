@@ -1,0 +1,39 @@
+# YOLOv8 Configuration for Drone Obstacle Detection
+
+# Model settings
+model:
+  path: "yolov8n.pt"  # Nano model for speed
+  device: "cuda"       # Use GPU (cuda or cpu)
+  
+# Detection settings
+detection:
+  confidence_threshold: 0.5
+  publish_rate: 30.0   # Hz
+  visualize: true
+
+# Indoor obstacle classes (COCO IDs)
+# 0: person, 56: chair, 57: couch, 58: plant
+# 59: bed, 60: table, 62: TV, 63: laptop
+target_classes: [0, 56, 57, 58, 59, 60, 62, 63]
+
+# Depth fusion settings
+depth:
+  min_distance: 0.2     # meters
+  max_distance: 10.0    # meters
+  danger_distance: 1.0  # meters (red zone)
+  warning_distance: 2.0 # meters (yellow zone)
+
+# Tracking settings
+tracking:
+  max_track_age: 1.0       # seconds
+  association_threshold: 0.5  # meters
+  min_hits: 3              # frames to confirm
+  max_miss: 5              # frames to delete
+  prediction_horizon: 2.0  # seconds
+
+# Camera intrinsics (Gemini 2L @ 640x400)
+camera:
+  fx: 380.0
+  fy: 380.0
+  cx: 320.0
+  cy: 200.0

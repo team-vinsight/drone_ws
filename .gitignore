@@ -1,0 +1,42 @@
+# ROS2 Build Artifacts
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ORB-SLAM3 runtime files
+*.txt.bak
+KeyFrameTrajectory.txt
+CameraTrajectory.txt
+Log/
+
+# Large model files (track with Git LFS if needed)
+*.pt
+*.onnx
+*.engine
+
+# Temporary files
+*.bag
+*.db3
+
+# Isaac ROS config (user-specific)
+.isaac_ros_common-config

@@ -1,0 +1,10 @@
+# SetMode.srv
+# Set drone flight mode
+
+# Request
+string mode  # "arm", "disarm", "takeoff", "land", "offboard", "hold"
+float32 param  # Optional parameter (e.g., altitude for takeoff)
+---
+# Response
+bool success
+string message

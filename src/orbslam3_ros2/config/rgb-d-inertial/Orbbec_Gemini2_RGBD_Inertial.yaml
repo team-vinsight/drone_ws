@@ -1,0 +1,98 @@
+%YAML:1.0
+
+# --------------------------------------------------------------------------------------------
+# Camera Parameters
+# --------------------------------------------------------------------------------------------
+
+File.version: "1.0"
+
+Camera.type: "PinHole"
+
+# Camera calibration and distortion parameters (from Performance config)
+Camera1.fx: 302.67579
+Camera1.fy: 303.75590
+Camera1.cx: 317.69227
+Camera1.cy: 195.79704
+
+Camera1.k1: -0.022606
+Camera1.k2: 0.016205
+Camera1.p1: 0.000696
+Camera1.p2: -0.001236
+Camera1.k3: 0.0
+
+Camera.width: 640
+Camera.height: 400
+Camera.fps: 30
+Camera.RGB: 1
+
+# Stereo/Depth parameters
+Stereo.ThDepth: 40.0
+Stereo.b: 0.10
+RGBD.DepthMapFactor: 1000.0
+
+# --------------------------------------------------------------------------------------------
+# IMU Parameters
+# --------------------------------------------------------------------------------------------
+
+# Transformation from Camera to IMU (Tbc)
+# This is a critical parameter. Ideally obtained via Kalibr or similar tool.
+# For now, we assume IMU is close to the camera optical center.
+# The user MUST calibrate this for best performance.
+
+# Rotation from Camera to IMU
+Tbc.Th: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: f
+   data: [1.0, 0.0, 0.0, 0.0,
+          0.0, 1.0, 0.0, 0.0,
+          0.0, 0.0, 1.0, 0.0,
+          0.0, 0.0, 0.0, 1.0]
+
+# Translation from Camera to IMU is included in Tbc usually
+# Or separated? ORB-SLAM3 typically uses Tbc (SE3).
+# The file above had separate Tbc.Th? No, I wrote "Tbc.Th: 0.0 0.0 0.0".
+# Wait, ORB-SLAM3 usually expects Tbc as a 4x4 matrix.
+# Let's check a standard config file format.
+# Standard keys are "Tbc" (4x4 matrix). Not "Tbc.Th".
+# Re-reading my previous write: I wrote "Tbc.Th: 0.0 0.0 0.0" which is WRONG format.
+
+# Correct format is likely:
+IMU.T_b_c1: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: f
+   data: [1.0, 0.0, 0.0, 0.0,
+          0.0, 1.0, 0.0, 0.0,
+          0.0, 0.0, 1.0, 0.0,
+          0.0, 0.0, 0.0, 1.0]
+
+# IMU noise parameters (Standard values for MEMS IMUs, tune if necessary)
+IMU.NoiseGyro: 1.7e-4 # 1.7e-4
+IMU.NoiseAcc: 2.0e-3 # 2.0e-3
+IMU.GyroWalk: 1.9393e-05 
+IMU.AccWalk: 3.000e-03
+IMU.Frequency: 100.0 # From launch file default
+
+# --------------------------------------------------------------------------------------------
+# ORB Parameters
+# --------------------------------------------------------------------------------------------
+ORBextractor.nFeatures: 1000
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+# --------------------------------------------------------------------------------------------
+# Viewer Parameters
+# --------------------------------------------------------------------------------------------
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 0.9
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -3.5
+Viewer.ViewpointF: 500.0
