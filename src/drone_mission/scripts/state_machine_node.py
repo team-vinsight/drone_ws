@@ -52,8 +52,11 @@ class StateMachine(Node):
         self.emergency_stop = False
         self.goal_reached = False
         
-        # Callback group for services
         self.cb_group = ReentrantCallbackGroup()
+        
+        # Arm sequence state
+        self._arm_pending = False
+        self._arm_timer = None
         
         # Subscribers
         self.mavros_state_sub = self.create_subscription(
@@ -231,10 +234,22 @@ class StateMachine(Node):
         
         # Set offboard mode first
         self.call_set_mode('OFFBOARD')
-        time.sleep(0.5)
         
-        # Then arm
-        self.call_arm(True)
+        # Schedule arm command after delay (non-blocking)
+        self._arm_pending = True
+        if self._arm_timer is not None:
+            self._arm_timer.cancel()
+        self._arm_timer = self.create_timer(0.5, self._complete_arm_sequence)
+    
+    def _complete_arm_sequence(self):
+        """Complete the arm sequence after mode switch delay."""
+        if self._arm_timer is not None:
+            self._arm_timer.cancel()
+            self._arm_timer = None
+        
+        if self._arm_pending:
+            self._arm_pending = False
+            self.call_arm(True)
     
     def request_disarm(self):
         """Request disarming."""

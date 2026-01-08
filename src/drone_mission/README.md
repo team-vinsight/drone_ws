@@ -143,6 +143,11 @@ Manages waypoint queue for mission execution.
 
 Monitors system health and triggers failsafes.
 
+**Features:**
+- **Throttled Commands**: Prevents log/network flooding by publishing failsafe commands (e.g., "land") only on state transitions.
+- **Fail-safe Initialization**: Assumes critical state until valid data is received.
+- **Multi-layered Safety**: Checks battery, geofence, odometry, and connection status.
+
 **Subscriptions:**
 
 | Topic | Type | Description |

@@ -47,10 +47,7 @@ drone_navigation/
     ├── unified_planner_node.py       # Main navigation FSM
     ├── position_controller_node.py   # MAVROS interface
     ├── collision_monitor_node.py     # Safety collision detection
-    ├── recovery_behaviors_node.py    # Stuck recovery
-    ├── global_planner_node.py        # A* planning (optional)
-    ├── local_planner_node.py         # DWA planning (optional)
-    └── simple_planner_node.py        # Direct point-to-point
+    └── recovery_behaviors_node.py    # Stuck recovery
 ```
 
 ---
@@ -66,6 +63,8 @@ Look-Then-Move navigation designed for forward-facing camera constraints.
 IDLE → ROTATING_TO_WAYPOINT → CHECKING_PATH → MOVING_FORWARD → IDLE
                                     ↓
                             AVOIDING_OBSTACLE
+                                    ↓
+                            ROTATING_TO_AVOID
                                     ↓
                             WAITING_FOR_CLEAR
                                     ↓

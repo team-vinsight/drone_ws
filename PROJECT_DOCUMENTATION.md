@@ -878,7 +878,15 @@ string message
 | `base_link` | `odom` | `orbslam3` | Drone body frame |
 | `camera_link` | `base_link` | `robot_state_publisher` | Camera mount |
 | `camera_color_optical_frame` | `camera_link` | `orbbec_camera` | RGB optical |
+
+| `camera_color_optical_frame` | `camera_link` | `orbbec_camera` | RGB optical |
 | `camera_depth_optical_frame` | `camera_link` | `orbbec_camera` | Depth optical |
+
+**Note on Coordinate Conventions:**
+- **Drone Body (`base_link`)**: Follows REP-103 (X=Forward, Y=Left, Z=Up).
+- **Camera Optical**: Follows Computer Vision standard (Z=Forward, X=Right, Y=Down).
+- **RViz Consequence**: You will see the Red axis of the drone body aligned with the Blue axis of the camera optical frame. This is **correct** and expected behavior.
+
 
 ---
 
@@ -1141,6 +1149,12 @@ drone_bringup
 2. Verify arming status: `ros2 topic echo /mavros/state`
 3. Check setpoints publishing: `ros2 topic hz /mavros/setpoint_position/local`
 4. Ensure safety checks pass: Check `/emergency_stop`
+
+#### "Landing..." Log Spam
+**Symptoms:** State machine repeatedly prints "Landing..." every 0.5s.
+**Cause:** `safety_monitor` publishing "land" command on every loop when battery is low.
+**Solution:** Logic update in `safety_monitor_node.py` (v1.1) now throttles commands, publishing only on state transitions.
+
 
 ### Diagnostic Commands
 

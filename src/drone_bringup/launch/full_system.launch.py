@@ -22,10 +22,11 @@ Usage:
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, GroupAction
 from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression, Command
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -69,6 +70,8 @@ def generate_launch_description():
             'depth_width': '640',
             'depth_height': '400',
             'depth_fps': '30',
+            # Disable camera TF publishing - robot_state_publisher handles TF
+            'publish_tf': 'false',
         }.items()
     )
     
@@ -85,7 +88,25 @@ def generate_launch_description():
         arguments=[vocab_path, config_path, 'false']
     )
     
+    # === ROBOT STATE PUBLISHER ===
+    # Publishes TF tree from URDF: base_link → camera_link → camera_*_optical_frame
+    # ORB-SLAM3 publishes: odom → base_link
+    # RTAB-Map publishes: map → odom
+    urdf_path = PathJoinSubstitution([pkg_bringup, 'urdf', 'drone.urdf'])
+    robot_description_content = ParameterValue(Command(['cat ', urdf_path]), value_type=str)
+    robot_state_publisher = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        name='robot_state_publisher',
+        output='screen',
+        parameters=[{
+            'robot_description': robot_description_content,
+            'publish_frequency': 30.0,
+        }]
+    )
+    
     # === RTAB-MAP (Mapping) ===
+    # Subscribes to odometry from ORB-SLAM3 and publishes map → odom TF
     rtabmap = Node(
         package='rtabmap_slam',
         executable='rtabmap',
@@ -93,10 +114,10 @@ def generate_launch_description():
         output='screen',
         condition=IfCondition(LaunchConfiguration('slam')),
         parameters=[{
-            'frame_id': 'camera_color_optical_frame',
+            'frame_id': 'base_link',           # Use base_link as robot frame
             'odom_frame_id': 'odom',
             'map_frame_id': 'map',
-            'publish_tf': True,
+            'publish_tf': True,                # Publish map → odom only
             'wait_for_transform': 0.5,
             'subscribe_depth': True,
             'subscribe_odom': True,
@@ -116,6 +137,7 @@ def generate_launch_description():
         arguments=['-d']  # Delete previous DB
     )
     
+
     # Point Cloud Generator
     point_cloud = Node(
         package='rtabmap_util',
@@ -294,7 +316,7 @@ def generate_launch_description():
     )
     
     # === RVIZ ===
-    rviz_config = PathJoinSubstitution([pkg_orbslam3, 'config', 'slam_mapping.rviz'])
+    rviz_config = PathJoinSubstitution([pkg_bringup, 'config', 'drone_visualization.rviz'])
     rviz = Node(
         package='rviz2',
         executable='rviz2',
@@ -315,6 +337,7 @@ def generate_launch_description():
         # Perception
         camera,
         orbslam3,
+        robot_state_publisher,  # Publishes TF from URDF
         point_cloud,
         rtabmap,
         

@@ -15,8 +15,8 @@ from visualization_msgs.msg import Marker, MarkerArray
 import numpy as np
 from dataclasses import dataclass, field
 from typing import List, Dict, Optional
-import time
 import math
+import time
 
 
 @dataclass
@@ -55,7 +55,7 @@ class TrackedObject:
         self.confidence = confidence
         self.hit_count += 1
         self.miss_count = 0
-        self.last_seen = time.time()
+        # Note: last_seen is now set by the caller using ROS time
 
 
 class ObstacleTracker(Node):
@@ -81,7 +81,6 @@ class ObstacleTracker(Node):
         
         self.tracks: Dict[int, TrackedObject] = {}
         self.next_id = 0
-        self.last_update_time = time.time()
         
         # Subscribers
         self.obstacle_sub = self.create_subscription(
@@ -95,6 +94,9 @@ class ObstacleTracker(Node):
         
         # Update timer
         self.update_timer = self.create_timer(0.1, self.update_loop)
+        
+        # Store last update time as ROS time (seconds)
+        self._last_update_time = None
         
         self.get_logger().info('Obstacle Tracker initialized')
     
@@ -114,6 +116,7 @@ class ObstacleTracker(Node):
         
         if best_match is not None:
             self.tracks[best_match].update(pos, 1.0)
+            self.tracks[best_match].last_seen = self._get_ros_time_sec()
         else:
             # New track
             new_track = TrackedObject(
@@ -121,16 +124,25 @@ class ObstacleTracker(Node):
                 class_id=0,  # Unknown
                 class_name='obstacle',
                 position=pos,
-                last_seen=time.time()
+                last_seen=self._get_ros_time_sec()
             )
             self.tracks[self.next_id] = new_track
             self.next_id += 1
     
+    def _get_ros_time_sec(self) -> float:
+        """Get current ROS time in seconds."""
+        return self.get_clock().now().nanoseconds / 1e9
+    
     def update_loop(self):
         """Main update loop."""
-        now = time.time()
-        dt = now - self.last_update_time
-        self.last_update_time = now
+        now = self._get_ros_time_sec()
+        
+        if self._last_update_time is None:
+            self._last_update_time = now
+            return
+        
+        dt = now - self._last_update_time
+        self._last_update_time = now
         
         # Predict all tracks
         for track in self.tracks.values():

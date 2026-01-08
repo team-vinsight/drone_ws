@@ -27,9 +27,7 @@ ament_python_install_package(${PROJECT_NAME})
 install(PROGRAMS
   scripts/position_controller_node.py
   scripts/collision_monitor_node.py
-  scripts/simple_planner_node.py
-  scripts/global_planner_node.py
-  scripts/local_planner_node.py
+
   scripts/recovery_behaviors_node.py
   scripts/unified_planner_node.py
   DESTINATION lib/${PROJECT_NAME}

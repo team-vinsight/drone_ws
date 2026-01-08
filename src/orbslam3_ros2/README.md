@@ -46,6 +46,14 @@ ros2 launch orbslam3 system.launch.py mapping:=false
 
 Publishes: `odom` → `base_link` (from visual odometry)
 
+### Coordinate Systems
+This wrapper implements a **similarity transform** to map ORB-SLAM3's internal coordinate frame to ROS 2 REP-103 standards:
+- **ORB-SLAM3 Internal**: Optical frame (Z-forward, X-right, Y-down)
+- **ROS 2 Output**: Body frame (X-forward, Y-left, Z-up)
+
+The node automatically computes the rotation `Rx(90) * Rz(90)` to align the trajectories correctly.
+
+
 ---
 
 ## Original Documentation

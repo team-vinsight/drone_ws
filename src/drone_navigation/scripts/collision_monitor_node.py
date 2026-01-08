@@ -14,6 +14,7 @@ from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Odometry
 import numpy as np
 from cv_bridge import CvBridge
+import time
 
 
 class CollisionMonitor(Node):
@@ -26,6 +27,7 @@ class CollisionMonitor(Node):
         self.declare_parameter('check_rate', 10.0)  # Hz
         self.declare_parameter('fov_horizontal', 1.22)  # radians (~70 degrees)
         self.declare_parameter('fov_vertical', 0.87)  # radians (~50 degrees)
+        self.declare_parameter('depth_timeout', 0.5)  # seconds - max age of depth data
         
         self.min_distance = self.get_parameter('min_distance').value
         self.warning_distance = self.get_parameter('warning_distance').value
@@ -33,8 +35,13 @@ class CollisionMonitor(Node):
         
         # State
         self.latest_depth = None
+        self.depth_timestamp = None  # Track when depth was received
         self.closest_obstacle = float('inf')
         self.emergency_active = False
+        self.current_pose = None
+        
+        # Parameters
+        self.depth_timeout = self.get_parameter('depth_timeout').value
         
         self.bridge = CvBridge()
         
@@ -45,7 +52,9 @@ class CollisionMonitor(Node):
             Odometry, '/odom', self.odom_callback, 10)
         
         # Publishers
-        self.emergency_pub = self.create_publisher(Bool, '/emergency_stop', 10)
+        # NOTE: This publishes to /collision_emergency, NOT /emergency_stop
+        # The unified_planner subscribes to both and merges them
+        self.emergency_pub = self.create_publisher(Bool, '/collision_emergency', 10)
         self.distance_pub = self.create_publisher(Float32, '/closest_obstacle', 10)
         self.safe_direction_pub = self.create_publisher(
             PoseStamped, '/safe_direction', 10)
@@ -65,8 +74,10 @@ class CollisionMonitor(Node):
             if msg.encoding == '16UC1':
                 self.latest_depth = self.bridge.imgmsg_to_cv2(msg, '16UC1')
                 self.latest_depth = self.latest_depth.astype(np.float32) / 1000.0  # mm to m
+                self.depth_timestamp = time.time()
             elif msg.encoding == '32FC1':
                 self.latest_depth = self.bridge.imgmsg_to_cv2(msg, '32FC1')
+                self.depth_timestamp = time.time()
             else:
                 self.get_logger().warn(f'Unknown depth encoding: {msg.encoding}')
         except Exception as e:
@@ -80,6 +91,19 @@ class CollisionMonitor(Node):
         """Analyze depth image for obstacles."""
         if self.latest_depth is None:
             return
+        
+        # Check depth data freshness
+        if self.depth_timestamp is not None:
+            depth_age = time.time() - self.depth_timestamp
+            if depth_age > self.depth_timeout:
+                # Depth data is stale - trigger emergency for safety
+                self.get_logger().warn(
+                    f'Depth data stale ({depth_age:.2f}s) - triggering collision emergency',
+                    throttle_duration_sec=2.0)
+                emergency_msg = Bool()
+                emergency_msg.data = True
+                self.emergency_pub.publish(emergency_msg)
+                return
         
         # Get central region of depth image (forward-facing)
         h, w = self.latest_depth.shape

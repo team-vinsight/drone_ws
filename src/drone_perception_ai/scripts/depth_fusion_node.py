@@ -8,7 +8,7 @@ Calculates actual distance to each detected object.
 
 import rclpy
 from rclpy.node import Node
-from sensor_msgs.msg import Image
+from sensor_msgs.msg import Image, CameraInfo
 from geometry_msgs.msg import Point, PointStamped
 from std_msgs.msg import Float32MultiArray
 from visualization_msgs.msg import Marker, MarkerArray
@@ -44,9 +44,10 @@ class DepthFusion(Node):
         
         # Camera intrinsics (Gemini 2L approximate)
         self.declare_parameter('fx', 380.0)  # focal length x
-        self.declare_parameter('fy', 380.0)  # focal length y
-        self.declare_parameter('cx', 320.0)  # principal point x
-        self.declare_parameter('cy', 200.0)  # principal point y
+        self.declare_parameter('fy', 380.0)  # focal length y (fallback)
+        self.declare_parameter('cx', 320.0)  # principal point x (fallback)
+        self.declare_parameter('cy', 200.0)  # principal point y (fallback)
+        self.declare_parameter('camera_info_topic', '/camera/color/camera_info')
         
         self.min_depth = self.get_parameter('min_depth').value
         self.max_depth = self.get_parameter('max_depth').value
@@ -61,6 +62,7 @@ class DepthFusion(Node):
         self.bridge = CvBridge()
         self.depth_image = None
         self.detections_3d: List[Detection3D] = []
+        self.camera_info_received = False  # Track if we have real intrinsics
         
         # YOLO detection data (received from detector)
         # Format: [class_id, conf, x1, y1, x2, y2, ...]
@@ -82,6 +84,12 @@ class DepthFusion(Node):
             Float32MultiArray, '/detections/raw',
             self.detection_callback, 10)
         
+        # Camera info subscriber for dynamic intrinsics
+        camera_info_topic = self.get_parameter('camera_info_topic').value
+        self.camera_info_sub = self.create_subscription(
+            CameraInfo, camera_info_topic,
+            self.camera_info_callback, 10)
+        
         # Publishers
         self.marker_pub = self.create_publisher(
             MarkerArray, '/obstacles/markers_3d', 10)
@@ -94,6 +102,7 @@ class DepthFusion(Node):
         self.get_logger().info('Depth Fusion initialized')
         self.get_logger().info(f'  Danger distance: {self.danger_dist}m')
         self.get_logger().info(f'  Warning distance: {self.warning_dist}m')
+        self.get_logger().info(f'  Camera info: {camera_info_topic} (waiting for dynamic intrinsics)')
     
     def depth_callback(self, msg):
         """Store depth image."""
@@ -110,6 +119,28 @@ class DepthFusion(Node):
         """Receive raw detection data."""
         # Format: [n_detections, class1, conf1, x1, y1, x2, y2, class2, ...]
         self.latest_detections = list(msg.data)
+    
+    def camera_info_callback(self, msg):
+        """Update camera intrinsics from CameraInfo message."""
+        # K matrix: [fx, 0, cx, 0, fy, cy, 0, 0, 1]
+        K = msg.k
+        new_fx = K[0]
+        new_fy = K[4]
+        new_cx = K[2]
+        new_cy = K[5]
+        
+        # Only update if values are reasonable
+        if new_fx > 0 and new_fy > 0:
+            if not self.camera_info_received or \
+               abs(self.fx - new_fx) > 1.0 or abs(self.fy - new_fy) > 1.0:
+                self.fx = new_fx
+                self.fy = new_fy
+                self.cx = new_cx
+                self.cy = new_cy
+                self.camera_info_received = True
+                self.get_logger().info(
+                    f'Camera intrinsics updated: fx={self.fx:.1f}, fy={self.fy:.1f}, '
+                    f'cx={self.cx:.1f}, cy={self.cy:.1f}')
     
     def get_depth_at_point(self, x: int, y: int, patch_size: int = 5) -> float:
         """Get depth at image point with median filtering."""

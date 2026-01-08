@@ -40,9 +40,12 @@ class SafetyMonitor(Node):
         self.home_position = None
         self.current_pose = None
         self.last_odom_time = None
-        self.battery_percent = 100.0
+        self.battery_percent = 0.0  # Fail safe: assume empty until data received
         self.mavros_connected = False
         self.emergency_triggered = False
+        self.emergency_triggered = False
+        self.last_emergency_reason = None  # Track why emergency was triggered
+        self.battery_warning_level = 0  # 0: OK, 1: Low, 2: Critical
         
         # QoS
         qos = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, depth=10)
@@ -101,19 +104,29 @@ class SafetyMonitor(Node):
                 emergency = True
         
         # Check 2: Battery level
+        current_battery_level = 0
         if self.battery_percent < self.critical_battery:
+            current_battery_level = 2
             warnings.append(f'CRITICAL BATTERY: {self.battery_percent:.1f}%')
             emergency = True
-            # Force landing
-            cmd = String()
-            cmd.data = 'land'
-            self.command_pub.publish(cmd)
+            # Force landing if level changed
+            if self.battery_warning_level < 2:
+                cmd = String()
+                cmd.data = 'land'
+                self.command_pub.publish(cmd)
+                self.get_logger().error('Critical battery! Forcing landing.')
+                
         elif self.battery_percent < self.low_battery:
+            current_battery_level = 1
             warnings.append(f'Low battery: {self.battery_percent:.1f}%')
-            # Return home
-            cmd = String()
-            cmd.data = 'return'
-            self.command_pub.publish(cmd)
+            # Return home if level changed
+            if self.battery_warning_level < 1:
+                cmd = String()
+                cmd.data = 'return'
+                self.command_pub.publish(cmd)
+                self.get_logger().warn('Low battery! Returning home.')
+        
+        self.battery_warning_level = current_battery_level
         
         # Check 3: Geofence
         if self.current_pose is not None and self.home_position is not None:
@@ -145,9 +158,18 @@ class SafetyMonitor(Node):
         
         # Publish emergency stop
         emergency_msg = Bool()
-        if emergency and not self.emergency_triggered:
-            self.get_logger().error('EMERGENCY TRIGGERED')
-            self.emergency_triggered = True
+        
+        if emergency:
+            if not self.emergency_triggered:
+                self.get_logger().error(f'EMERGENCY TRIGGERED: {warnings[0] if warnings else "Unknown"}')
+                self.emergency_triggered = True
+                self.last_emergency_reason = warnings[0] if warnings else "Unknown"
+        else:
+            # Clear emergency if conditions improved
+            if self.emergency_triggered:
+                self.get_logger().info(f'Emergency condition cleared (was: {self.last_emergency_reason})')
+                self.emergency_triggered = False
+                self.last_emergency_reason = None
         
         emergency_msg.data = emergency
         self.emergency_pub.publish(emergency_msg)
